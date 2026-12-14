@@ -37,3 +37,9 @@ Built 2026-12-14 after Cassidey yes. Mob first, Git-updateable, update as we go.
 - Updater: GitHub releases/latest, APK asset download with % progress, install intent package-archive, same debug signing preserves data. No release yet = plain message; v* tag publishes release via workflow.
 - Unverified until phone: Minecraft direct open, updater install prompt.
 - Compile failure run 49303586567 (2026-12-14): OutlinedButton(enabled=…, onClick=…, Modifier) mixed named/positional args out of order — Kotlin compile error. Fixed to onClick/modifier/enabled named order; Export Button modifier named too. No local Java/SDK, Actions re-verifies.
+
+## v0.1.2 mcaddon invalid zip fix 2026-12-14
+- Phone: Minecraft opened export, said not a valid zip archive.
+- Cause hypothesis: Java ZipOutputStream DEFLATED streaming writes data descriptors; Minecraft importer strict zip reader rejects.
+- Fix: STORED entries preset size+CRC inner BP/RP and outer mcaddon, finish/flush, self-verify reopen outer+nested ZipFile read all entries CRC + manifest present before Minecraft intent. Pack version 0.1.2.
+- Local replica stored nested zip unzip -t OK. Minecraft import still phone gate.
