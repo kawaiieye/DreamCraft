@@ -115,10 +115,10 @@ fun Home() {
                     status = "Saved $saved (${file.length()} bytes). Opening Minecraft…"
                     status = openInMinecraft(context, file) + "\nSaved: $saved"
                 }.onFailure { status = "Export failed: ${it.message}. File may still be in Downloads/DreamCraft." }
-            }, Modifier.fillMaxWidth()) { Text("Export .mcaddon to Minecraft") }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Export .mcaddon to Minecraft") }
         }
         item {
-            OutlinedButton(enabled = !updating, onClick = {
+            OutlinedButton(onClick = {
                 updating = true; status = "Checking GitHub for update…"
                 thread {
                     try {
@@ -166,7 +166,7 @@ fun Home() {
                         status = "Update failed: ${e.message}. Check connection, or open GitHub releases below."
                     } finally { updating = false }
                 }
-            }, Modifier.fillMaxWidth()) { Text(if (updating) "Updating…" else "Check for update / Install") }
+            }, modifier = Modifier.fillMaxWidth(), enabled = !updating) { Text(if (updating) "Updating…" else "Check for update / Install") }
         }
         item {
             TextButton(onClick = {
