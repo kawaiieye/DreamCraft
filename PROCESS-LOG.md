@@ -36,3 +36,4 @@ Built 2026-12-14 after Cassidey yes. Mob first, Git-updateable, update as we go.
 - Fix: save Downloads/DreamCraft via MediaStore, ACTION_VIEW explicit com.mojang.minecraftpe mime variants, generic VIEW chooser, SEND fallback, saved path status.
 - Updater: GitHub releases/latest, APK asset download with % progress, install intent package-archive, same debug signing preserves data. No release yet = plain message; v* tag publishes release via workflow.
 - Unverified until phone: Minecraft direct open, updater install prompt.
+- Compile failure run 49303586567 (2026-12-14): OutlinedButton(enabled=…, onClick=…, Modifier) mixed named/positional args out of order — Kotlin compile error. Fixed to onClick/modifier/enabled named order; Export Button modifier named too. No local Java/SDK, Actions re-verifies.
