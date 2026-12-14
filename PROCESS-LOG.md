@@ -30,3 +30,9 @@ Built 2026-12-14 after Cassidey yes. Mob first, Git-updateable, update as we go.
 2. Open DreamCraft, tap Export .mcaddon, choose Minecraft.
 3. Create/open world, enable both packs, spawn egg /summon dreamcraft:starter_pup.
 4. Report import errors, look, movement.
+
+## v0.1.1 export + updater fix 2026-12-14
+- Bug: ACTION_SEND octet-stream chooser did not show Minecraft (Minecraft registers VIEW for mcaddon).
+- Fix: save Downloads/DreamCraft via MediaStore, ACTION_VIEW explicit com.mojang.minecraftpe mime variants, generic VIEW chooser, SEND fallback, saved path status.
+- Updater: GitHub releases/latest, APK asset download with % progress, install intent package-archive, same debug signing preserves data. No release yet = plain message; v* tag publishes release via workflow.
+- Unverified until phone: Minecraft direct open, updater install prompt.
