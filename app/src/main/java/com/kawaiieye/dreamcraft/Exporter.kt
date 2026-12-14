@@ -8,6 +8,8 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
+import java.util.zip.CRC32
+import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 object Exporter {
@@ -15,8 +17,8 @@ object Exporter {
     private fun manifest(name: String, desc: String, header: String, module: String, type: String) = JSONObject()
         .put("format_version", 2)
         .put("header", JSONObject().put("name", name).put("description", desc).put("uuid", header)
-            .put("version", nums(listOf(0, 1, 0))).put("min_engine_version", nums(listOf(1, 21, 0))))
-        .put("modules", JSONArray().put(JSONObject().put("type", type).put("uuid", module).put("version", nums(listOf(0, 1, 0)))))
+            .put("version", nums(listOf(0, 1, 2))).put("min_engine_version", nums(listOf(1, 21, 0))))
+        .put("modules", JSONArray().put(JSONObject().put("type", type).put("uuid", module).put("version", nums(listOf(0, 1, 2)))))
         .toString(2)
 
     private fun geometry(p: MobProject): String {
@@ -103,15 +105,45 @@ object Exporter {
             "textures/entity/starter_pup.png" to texturePng(),
             "texts/en_US.lang" to "entity.dreamcraft:starter_pup.name=Starter Pup\n".toByteArray()
         )
+        // STORED entries with preset size+CRC: no data descriptors.
+        // Minecraft importer rejects Java streamed DEFLATED zips ("not a valid zip archive").
+        fun writeStored(zip: ZipOutputStream, path: String, bytes: ByteArray) {
+            val crc = CRC32().apply { update(bytes) }
+            val entry = ZipEntry(path).apply {
+                method = ZipEntry.STORED; size = bytes.size.toLong(); compressedSize = bytes.size.toLong(); this.crc = crc.value
+            }
+            zip.putNextEntry(entry); zip.write(bytes); zip.closeEntry()
+        }
         fun pack(files: Map<String, ByteArray>): ByteArray {
             val out = ByteArrayOutputStream(); ZipOutputStream(out).use { zip ->
-                files.forEach { (path, bytes) -> zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry() }
+                files.forEach { (path, bytes) -> writeStored(zip, path, bytes) }
+                zip.finish(); zip.flush()
             }; return out.toByteArray()
         }
-        ZipOutputStream(file.outputStream()).use { zip ->
-            zip.putNextEntry(ZipEntry("dreamcraft-starter-pup-bp.mcpack")); zip.write(pack(bp)); zip.closeEntry()
-            zip.putNextEntry(ZipEntry("dreamcraft-starter-pup-rp.mcpack")); zip.write(pack(rp)); zip.closeEntry()
+        val bpBytes = pack(bp); val rpBytes = pack(rp)
+        file.outputStream().buffered().use { raw ->
+            ZipOutputStream(raw).use { zip ->
+                writeStored(zip, "dreamcraft-starter-pup-bp.mcpack", bpBytes)
+                writeStored(zip, "dreamcraft-starter-pup-rp.mcpack", rpBytes)
+                zip.finish(); zip.flush()
+            }
+            raw.flush()
         }
+        // Self-verify before handing to Minecraft: reopen outer + nested packs, read every entry (CRC check).
+        ZipFile(file).use { outer ->
+            val names = outer.entries().toList().map { it.name }
+            require(names == listOf("dreamcraft-starter-pup-bp.mcpack", "dreamcraft-starter-pup-rp.mcpack")) { "bad mcaddon entries $names" }
+            names.forEach { name ->
+                val bytes = outer.getInputStream(outer.getEntry(name)).use { it.readBytes() }
+                val tmp = File(dir, name); tmp.writeBytes(bytes)
+                ZipFile(tmp).use { inner ->
+                    inner.entries().toList().forEach { e -> inner.getInputStream(e).use { it.readBytes() } }
+                    require(inner.getEntry("manifest.json") != null) { "missing manifest in $name" }
+                }
+                tmp.delete()
+            }
+        }
+        require(file.length() > 0) { "empty mcaddon" }
         return file
     }
 }
